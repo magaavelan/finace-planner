@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Advisory Dashboard</title>
+    <style>
+        :root {
+            --bg: #f4f7f4;
+            --surface: #ffffff;
+            --surface-strong: #eef3ef;
+            --text: #18211d;
+            --muted: #64726b;
+            --line: #d8e1dc;
+            --green: #1f7a4d;
+            --green-dark: #135c38;
+            --blue: #246b9f;
+            --amber: #b37619;
+            --danger: #a33b3b;
+            --shadow: 0 16px 40px rgba(24, 33, 29, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family:
+                Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+                "Segoe UI", sans-serif;
+            letter-spacing: 0;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        .dashboard-shell {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 32px 0 44px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .eyebrow {
+            margin: 0 0 8px;
+            color: var(--green-dark);
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        h1,
+        h2,
+        h3,
+        p {
+            margin-top: 0;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+            font-size: clamp(2rem, 4vw, 3.1rem);
+            line-height: 1;
+        }
+
+        .subhead {
+            max-width: 680px;
+            margin-bottom: 0;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .user-chip {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            padding: 8px 14px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .messages {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .message {
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow);
+        }
+
+        .message.success {
+            border-color: rgba(31, 122, 77, 0.35);
+            color: var(--green-dark);
+        }
+
+        .message.warning,
+        .message.error {
+            border-color: rgba(179, 118, 25, 0.38);
+            color: var(--amber);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.2fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        .panel {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+
+        .panel-header {
+            padding: 20px 22px 0;
+        }
+
+        .panel-header h2 {
+            margin-bottom: 6px;
+            font-size: 1.2rem;
+        }
+
+        .panel-header p {
+            margin-bottom: 0;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .advice-form {
+            display: grid;
+            gap: 18px;
+            padding: 22px;
+        }
+
+        .field {
+            display: grid;
+            gap: 8px;
+        }
+
+        .field label,
+        .field legend {
+            color: var(--text);
+            font-size: 0.9rem;
+            font-weight: 800;
+        }
+
+        .amount-control {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            overflow: hidden;
+            min-height: 48px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-strong);
+        }
+
+        .currency-prefix {
+            display: grid;
+            min-width: 52px;
+            place-items: center;
+            border-right: 1px solid var(--line);
+            color: var(--green-dark);
+            font-weight: 900;
+        }
+
+        .amount-control input {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            padding: 12px 14px;
+            color: var(--text);
+            outline: none;
+        }
+
+        .market-options {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            padding: 0;
+            margin: 0;
+            border: 0;
+        }
+
+        .market-option input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .market-option label {
+            display: grid;
+            gap: 4px;
+            min-height: 72px;
+            padding: 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-strong);
+            cursor: pointer;
+            transition: border-color 160ms ease, background 160ms ease;
+        }
+
+        .market-option input:checked + label {
+            border-color: var(--green);
+            background: #e6f4ed;
+        }
+
+        .market-name {
+            font-weight: 900;
+        }
+
+        .market-meta {
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+
+        select {
+            width: 100%;
+            min-height: 48px;
+            padding: 0 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-strong);
+            color: var(--text);
+            outline: none;
+        }
+
+        .submit-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .primary-button {
+            min-height: 46px;
+            padding: 0 18px;
+            border: 0;
+            border-radius: 8px;
+            background: var(--green);
+            color: #ffffff;
+            font-weight: 900;
+            cursor: pointer;
+            transition: background 160ms ease, transform 160ms ease;
+        }
+
+        .primary-button:hover {
+            background: var(--green-dark);
+            transform: translateY(-1px);
+        }
+
+        .results-panel {
+            overflow: hidden;
+        }
+
+        .summary-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1px;
+            background: var(--line);
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
+            margin-top: 18px;
+        }
+
+        .summary-item {
+            padding: 16px;
+            background: var(--surface-strong);
+        }
+
+        .summary-label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .summary-value {
+            color: var(--text);
+            font-size: 1.08rem;
+            font-weight: 900;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 680px;
+        }
+
+        th,
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            color: var(--muted);
+            font-size: 0.76rem;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        tbody tr:hover {
+            background: #f7faf8;
+        }
+
+        .asset-cell {
+            display: grid;
+            gap: 3px;
+        }
+
+        .ticker {
+            font-weight: 900;
+        }
+
+        .company {
+            color: var(--muted);
+            font-size: 0.86rem;
+        }
+
+        .badge {
+            display: inline-flex;
+            width: fit-content;
+            min-height: 26px;
+            align-items: center;
+            padding: 4px 8px;
+            border-radius: 999px;
+            background: #e8eef7;
+            color: var(--blue);
+            font-size: 0.78rem;
+            font-weight: 900;
+        }
+
+        .empty-state {
+            padding: 40px 22px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .history-panel {
+            grid-column: 1 / -1;
+        }
+
+        .history-list {
+            display: grid;
+            gap: 10px;
+            padding: 18px 22px 22px;
+        }
+
+        .history-item {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            align-items: center;
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface-strong);
+        }
+
+        .history-title {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 900;
+        }
+
+        .history-meta,
+        .history-label {
+            color: var(--muted);
+            font-size: 0.84rem;
+        }
+
+        .history-value {
+            display: block;
+            margin-top: 4px;
+            font-weight: 900;
+        }
+
+        @media (max-width: 860px) {
+            .topbar,
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .topbar {
+                align-items: flex-start;
+            }
+
+            .summary-strip,
+            .history-item {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .dashboard-shell {
+                width: min(100% - 20px, 1180px);
+                padding-top: 20px;
+            }
+
+            .market-options {
+                grid-template-columns: 1fr;
+            }
+
+            .panel-header,
+            .advice-form,
+            .history-list {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="dashboard-shell">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">AI-Powered Advisory Agent</p>
+                <h1>Multi-Market Portfolio Dashboard</h1>
+                <p class="subhead">
+                    Build recommendations for NSE and US equities with live
+                    quotes, cached fallback prices, and persistent user history.
+                </p>
+            </div>
+            <div class="user-chip">{{ request.user.get_username }}</div>
+        </header>
+
+        {% if messages %}
+            <section class="messages" aria-label="Notifications">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </section>
+        {% endif %}
+
+        <section class="grid" aria-label="Portfolio workspace">
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>Generate Advice</h2>
+                    <p>Select a market, budget, and risk profile.</p>
+                </div>
+
+                <form
+                    class="advice-form"
+                    method="post"
+                    action="{% url 'portfolio:generate_advice' %}"
+                >
+                    {% csrf_token %}
+
+                    <fieldset class="field market-options">
+                        <legend>Market</legend>
+                        {% for market in markets %}
+                            <div class="market-option">
+                                <input
+                                    type="radio"
+                                    name="market"
+                                    id="market-{{ market.id }}"
+                                    value="{{ market.id }}"
+                                    data-symbol="{{ market.currency_symbol }}"
+                                    data-currency="{{ market.currency_code }}"
+                                    {% if forloop.first %}checked{% endif %}
+                                >
+                                <label for="market-{{ market.id }}">
+                                    <span class="market-name">
+                                        {{ market.name }}
+                                    </span>
+                                    <span class="market-meta">
+                                        {{ market.currency_code }}
+                                        {{ market.yfinance_suffix|default:"US" }}
+                                    </span>
+                                </label>
+                            </div>
+                        {% empty %}
+                            <p class="empty-state">
+                                Market data has not been seeded yet.
+                            </p>
+                        {% endfor %}
+                    </fieldset>
+
+                    <div class="field">
+                        <label for="amount">Investment Budget</label>
+                        <div class="amount-control">
+                            <span class="currency-prefix" id="currencyPrefix">
+                                $
+                            </span>
+                            <input
+                                id="amount"
+                                name="amount"
+                                type="number"
+                                min="1"
+                                step="0.01"
+                                placeholder="50000"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="risk_tolerance">Risk Tolerance</label>
+                        <select id="risk_tolerance" name="risk_tolerance" required>
+                            {% for value, label in risk_profiles %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="submit-row">
+                        <button class="primary-button" type="submit">
+                            Generate Recommendation
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel results-panel">
+                <div class="panel-header">
+                    <h2>Latest Allocation</h2>
+                    {% if latest_query %}
+                        <p>
+                            {{ latest_query.selected_market.name }} ·
+                            {{ latest_query.get_risk_tolerance_display }} ·
+                            {{ latest_query.created_at|date:"M d, Y H:i" }}
+                        </p>
+                    {% else %}
+                        <p>No portfolio recommendation has been generated yet.</p>
+                    {% endif %}
+                </div>
+
+                {% if latest_query %}
+                    <div class="summary-strip">
+                        <div class="summary-item">
+                            <span class="summary-label">Budget</span>
+                            <span
+                                class="summary-value money"
+                                data-currency="{{ latest_query.selected_market.currency_code }}"
+                                data-symbol="{{ latest_query.selected_market.currency_symbol }}"
+                                data-value="{{ latest_query.investment_amount }}"
+                            >
+                                {{ latest_query.selected_market.currency_symbol }}
+                                {{ latest_query.investment_amount|floatformat:2 }}
+                            </span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Invested</span>
+                            <span
+                                class="summary-value money"
+                                data-currency="{{ latest_query.selected_market.currency_code }}"
+                                data-symbol="{{ latest_query.selected_market.currency_symbol }}"
+                                data-value="{{ latest_query.total_invested_amount }}"
+                            >
+                                {{ latest_query.selected_market.currency_symbol }}
+                                {{ latest_query.total_invested_amount|floatformat:2 }}
+                            </span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label">Cash Buffer</span>
+                            <span
+                                class="summary-value money"
+                                data-currency="{{ latest_query.selected_market.currency_code }}"
+                                data-symbol="{{ latest_query.selected_market.currency_symbol }}"
+                                data-value="{{ latest_query.cash_buffer_amount }}"
+                            >
+                                {{ latest_query.selected_market.currency_symbol }}
+                                {{ latest_query.cash_buffer_amount|floatformat:2 }}
+                            </span>
+                        </div>
+                    </div>
+
+                    {% with allocations=latest_query.allocations.all %}
+                        {% if allocations %}
+                            <div class="table-wrap">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Asset</th>
+                                            <th>Risk</th>
+                                            <th>Live Price</th>
+                                            <th>Shares</th>
+                                            <th>Capital Spent</th>
+                                            <th>Source</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for allocation in allocations %}
+                                            <tr>
+                                                <td>
+                                                    <span class="asset-cell">
+                                                        <span class="ticker">
+                                                            {{ allocation.stock_asset.yfinance_symbol }}
+                                                        </span>
+                                                        <span class="company">
+                                                            {{ allocation.stock_asset.company_name }}
+                                                        </span>
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span class="badge">
+                                                        {{ allocation.stock_asset.risk_category }}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span
+                                                        class="money"
+                                                        data-currency="{{ latest_query.selected_market.currency_code }}"
+                                                        data-symbol="{{ latest_query.selected_market.currency_symbol }}"
+                                                        data-value="{{ allocation.price_at_allocation }}"
+                                                    >
+                                                        {{ latest_query.selected_market.currency_symbol }}
+                                                        {{ allocation.price_at_allocation|floatformat:2 }}
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    {{ allocation.number_of_shares|floatformat:6 }}
+                                                </td>
+                                                <td>
+                                                    <span
+                                                        class="money"
+                                                        data-currency="{{ latest_query.selected_market.currency_code }}"
+                                                        data-symbol="{{ latest_query.selected_market.currency_symbol }}"
+                                                        data-value="{{ allocation.cash_amount_invested }}"
+                                                    >
+                                                        {{ latest_query.selected_market.currency_symbol }}
+                                                        {{ allocation.cash_amount_invested|floatformat:2 }}
+                                                    </span>
+                                                </td>
+                                                <td>{{ allocation.get_price_source_display }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="empty-state">
+                                This request did not produce affordable stock
+                                allocations for the selected budget.
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                {% else %}
+                    <div class="empty-state">
+                        Your latest recommendation will appear here after form
+                        submission.
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="panel history-panel">
+                <div class="panel-header">
+                    <h2>Portfolio History</h2>
+                    <p>Recent advisory requests for the signed-in user.</p>
+                </div>
+
+                <div class="history-list">
+                    {% for query in recent_queries %}
+                        <article class="history-item">
+                            <div>
+                                <span class="history-title">
+                                    {{ query.selected_market.name }}
+                                </span>
+                                <span class="history-meta">
+                                    {{ query.created_at|date:"M d, Y H:i" }}
+                                </span>
+                            </div>
+                            <div>
+                                <span class="history-label">Budget</span>
+                                <span
+                                    class="history-value money"
+                                    data-currency="{{ query.selected_market.currency_code }}"
+                                    data-symbol="{{ query.selected_market.currency_symbol }}"
+                                    data-value="{{ query.investment_amount }}"
+                                >
+                                    {{ query.selected_market.currency_symbol }}
+                                    {{ query.investment_amount|floatformat:2 }}
+                                </span>
+                            </div>
+                            <div>
+                                <span class="history-label">Invested</span>
+                                <span
+                                    class="history-value money"
+                                    data-currency="{{ query.selected_market.currency_code }}"
+                                    data-symbol="{{ query.selected_market.currency_symbol }}"
+                                    data-value="{{ query.total_invested_amount }}"
+                                >
+                                    {{ query.selected_market.currency_symbol }}
+                                    {{ query.total_invested_amount|floatformat:2 }}
+                                </span>
+                            </div>
+                            <div>
+                                <span class="history-label">Risk</span>
+                                <span class="history-value">
+                                    {{ query.get_risk_tolerance_display }}
+                                </span>
+                            </div>
+                        </article>
+                    {% empty %}
+                        <div class="empty-state">
+                            No historical portfolio selections are available.
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const marketInputs = document.querySelectorAll('input[name="market"]');
+        const currencyPrefix = document.getElementById("currencyPrefix");
+
+        function setSelectedCurrency() {
+            const selectedMarket = document.querySelector(
+                'input[name="market"]:checked'
+            );
+
+            if (!selectedMarket || !currencyPrefix) {
+                return;
+            }
+
+            currencyPrefix.textContent = selectedMarket.dataset.symbol || "$";
+        }
+
+        function formatCurrencyElement(element) {
+            const numericValue = Number(element.dataset.value);
+            const currencyCode = element.dataset.currency || "USD";
+            const currencySymbol = element.dataset.symbol || "$";
+            const locale = currencyCode === "INR" ? "en-IN" : "en-US";
+
+            if (Number.isNaN(numericValue)) {
+                return;
+            }
+
+            try {
+                element.textContent = new Intl.NumberFormat(locale, {
+                    style: "currency",
+                    currency: currencyCode,
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                }).format(numericValue);
+            } catch (error) {
+                element.textContent = `${currencySymbol} ${numericValue
+                    .toLocaleString(locale, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                    })}`;
+            }
+        }
+
+        marketInputs.forEach((input) => {
+            input.addEventListener("change", setSelectedCurrency);
+        });
+
+        document.querySelectorAll(".money").forEach(formatCurrencyElement);
+        setSelectedCurrency();
+    </script>
+</body>
+</html>
